@@ -67,11 +67,28 @@ type service interface {
 	guardCount() int
 }
 
+// --- Key type for registration control ---
+
+// Key grants the capability to register services.
+// Only obtainable via Start(); the unexported inner pointer prevents forgery.
+type Key struct {
+	k *key
+}
+
+type key struct {
+	id uint64 // ensures unique pointer addresses (zero-sized structs may share addresses)
+}
+
+var keyCounter uint64
+
 // --- Internal storage ---
 
 var (
 	mu       sync.RWMutex
 	services = make(map[reflect.Type]service)
+	started  bool
+	frozen   bool
+	validKey *key
 )
 
 // --- Generic handle implementation ---
@@ -112,11 +129,58 @@ func (h *Handle[T]) Guard(g Guard) *Handle[T] {
 	return h
 }
 
+// --- Initialization API ---
+
+// Start initializes the service registry and returns a Key for registration.
+// Panics if called more than once.
+func Start() Key {
+	mu.Lock()
+	defer mu.Unlock()
+
+	if started {
+		panic("slush: Start called twice")
+	}
+
+	started = true
+	frozen = false
+	keyCounter++
+	validKey = &key{id: keyCounter}
+	return Key{k: validKey}
+}
+
+// Freeze prevents further service registration.
+// Panics if key is invalid.
+func Freeze(k Key) {
+	mu.Lock()
+	defer mu.Unlock()
+
+	if k.k != validKey || validKey == nil {
+		panic("slush: invalid key")
+	}
+
+	frozen = true
+}
+
 // --- Core API ---
 
 // Register stores impl keyed by interface type T and returns a Handle for configuration.
-// The same type cannot be registered twice; subsequent calls overwrite previous registrations.
-func Register[T any](impl T) *Handle[T] {
+// The same type can be registered multiple times; subsequent calls overwrite previous registrations.
+// Panics if Start has not been called, key is invalid, or registry is frozen.
+func Register[T any](k Key, impl T) *Handle[T] {
+	mu.Lock()
+	if !started {
+		mu.Unlock()
+		panic("slush: Register called before Start")
+	}
+	if k.k != validKey || validKey == nil {
+		mu.Unlock()
+		panic("slush: invalid key")
+	}
+	if frozen {
+		mu.Unlock()
+		panic("slush: registry is frozen")
+	}
+	mu.Unlock()
 	interfaceType := reflect.TypeFor[T]()
 
 	// Pre-compute FQDNs once at registration.
@@ -198,11 +262,19 @@ func MustUse[T any](ctx context.Context) T {
 
 // --- Enumeration API ---
 
+// ErrInvalidKey is returned when an invalid key is provided.
+var ErrInvalidKey = errors.New("slush: invalid key")
+
 // Services returns information about all registered services.
 // Metadata is populated from sentinel's cache via Lookup.
-func Services() []ServiceInfo {
+// Returns ErrInvalidKey if the key is invalid.
+func Services(k Key) ([]ServiceInfo, error) {
 	mu.RLock()
 	defer mu.RUnlock()
+
+	if k.k != validKey || validKey == nil {
+		return nil, ErrInvalidKey
+	}
 
 	result := make([]ServiceInfo, 0, len(services))
 	for _, svc := range services {
@@ -215,23 +287,7 @@ func Services() []ServiceInfo {
 			GuardCount: svc.guardCount(),
 		})
 	}
-	return result
-}
-
-// --- Testing utilities ---
-
-// Unregister removes a service by type. Useful for testing.
-func Unregister[T any]() {
-	mu.Lock()
-	defer mu.Unlock()
-	delete(services, reflect.TypeFor[T]())
-}
-
-// Reset clears all registered services. For testing only.
-func Reset() {
-	mu.Lock()
-	defer mu.Unlock()
-	services = make(map[reflect.Type]service)
+	return result, nil
 }
 
 // --- Helpers ---

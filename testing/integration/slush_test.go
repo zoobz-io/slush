@@ -43,7 +43,8 @@ func TestEmitsRegisteredEvent(t *testing.T) {
 	})
 	defer listener.Close()
 
-	slush.Register[testService](impl{name: "test"})
+	key := slush.Start()
+	slush.Register[testService](key, impl{name: "test"})
 
 	captured := waitForEvent(t, ch)
 
@@ -68,7 +69,8 @@ func TestEmitsAccessedEvent(t *testing.T) {
 	slush.Reset()
 	defer slush.Reset()
 
-	slush.Register[testService](impl{name: "accessed"})
+	key := slush.Start()
+	slush.Register[testService](key, impl{name: "accessed"})
 
 	ch := make(chan *capitan.Event, 1)
 	listener := capitan.Hook(slush.SignalAccessed, func(_ context.Context, e *capitan.Event) {
@@ -93,8 +95,9 @@ func TestEmitsDeniedEvent(t *testing.T) {
 	slush.Reset()
 	defer slush.Reset()
 
+	key := slush.Start()
 	guardErr := errors.New("no permission")
-	slush.Register[testService](impl{}).
+	slush.Register[testService](key, impl{}).
 		Guard(func(_ context.Context) error { return guardErr })
 
 	ch := make(chan *capitan.Event, 1)
@@ -122,6 +125,8 @@ func TestEmitsDeniedEvent(t *testing.T) {
 func TestEmitsNotFoundEvent(t *testing.T) {
 	slush.Reset()
 	defer slush.Reset()
+
+	_ = slush.Start()
 
 	ch := make(chan *capitan.Event, 1)
 	listener := capitan.Hook(slush.SignalNotFound, func(_ context.Context, e *capitan.Event) {
