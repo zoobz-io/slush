@@ -4,6 +4,7 @@ package testing
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/zoobzio/slush"
@@ -42,14 +43,32 @@ func TestCountingGuard(t *testing.T) {
 func TestResetRegistry(t *testing.T) {
 	// Register something
 	type testService interface{}
-	slush.Register[testService](struct{}{})
+	slush.Reset()
+	key := slush.Start()
+	slush.Register[testService](key, struct{}{})
 
 	// Reset should clear it
 	ResetRegistry(t)
 
 	// Service should not be found
 	_, err := slush.Use[testService](context.Background())
-	if err != slush.ErrNotFound {
+	if !errors.Is(err, slush.ErrNotFound) {
 		t.Errorf("expected ErrNotFound after reset, got %v", err)
+	}
+}
+
+func TestStartRegistry(t *testing.T) {
+	slush.Reset()
+
+	key := StartRegistry(t)
+
+	// Should be able to register with returned key
+	type testService interface{}
+	slush.Register[testService](key, struct{}{})
+
+	// Service should be found
+	_, err := slush.Use[testService](context.Background())
+	if err != nil {
+		t.Errorf("expected service to be found, got %v", err)
 	}
 }

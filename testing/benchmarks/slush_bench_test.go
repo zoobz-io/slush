@@ -19,13 +19,16 @@ func (benchImpl) Do() {}
 
 func BenchmarkRegister(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		slush.Register[benchService](benchImpl{})
+		slush.Reset()
+		key := slush.Start()
+		slush.Register[benchService](key, benchImpl{})
 	}
 }
 
 func BenchmarkUse(b *testing.B) {
 	slush.Reset()
-	slush.Register[benchService](benchImpl{})
+	key := slush.Start()
+	slush.Register[benchService](key, benchImpl{})
 	ctx := context.Background()
 
 	b.ResetTimer()
@@ -36,7 +39,8 @@ func BenchmarkUse(b *testing.B) {
 
 func BenchmarkUseWithGuard(b *testing.B) {
 	slush.Reset()
-	slush.Register[benchService](benchImpl{}).
+	key := slush.Start()
+	slush.Register[benchService](key, benchImpl{}).
 		Guard(func(_ context.Context) error { return nil })
 	ctx := context.Background()
 
@@ -48,7 +52,8 @@ func BenchmarkUseWithGuard(b *testing.B) {
 
 func BenchmarkUseWithMultipleGuards(b *testing.B) {
 	slush.Reset()
-	slush.Register[benchService](benchImpl{}).
+	key := slush.Start()
+	slush.Register[benchService](key, benchImpl{}).
 		Guard(func(_ context.Context) error { return nil }).
 		Guard(func(_ context.Context) error { return nil }).
 		Guard(func(_ context.Context) error { return nil })
@@ -62,7 +67,8 @@ func BenchmarkUseWithMultipleGuards(b *testing.B) {
 
 func BenchmarkConcurrentUse(b *testing.B) {
 	slush.Reset()
-	slush.Register[benchService](benchImpl{})
+	key := slush.Start()
+	slush.Register[benchService](key, benchImpl{})
 	ctx := context.Background()
 
 	b.ResetTimer()

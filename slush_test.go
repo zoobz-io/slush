@@ -1,3 +1,5 @@
+//go:build testing
+
 package slush
 
 import (
@@ -32,8 +34,9 @@ func TestRegisterAndUse(t *testing.T) {
 	Reset()
 	defer Reset()
 
+	key := Start()
 	db := mockDB{name: "test-db"}
-	Register[testDatabase](db)
+	Register[testDatabase](key, db)
 
 	ctx := context.Background()
 	got, err := Use[testDatabase](ctx)
@@ -49,6 +52,8 @@ func TestUseNotFound(t *testing.T) {
 	Reset()
 	defer Reset()
 
+	_ = Start()
+
 	ctx := context.Background()
 	_, err := Use[testDatabase](ctx)
 	if !errors.Is(err, ErrNotFound) {
@@ -60,7 +65,8 @@ func TestGuardAllowsAccess(t *testing.T) {
 	Reset()
 	defer Reset()
 
-	Register[testDatabase](mockDB{}).
+	key := Start()
+	Register[testDatabase](key, mockDB{}).
 		Guard(func(_ context.Context) error { return nil })
 
 	ctx := context.Background()
@@ -74,8 +80,9 @@ func TestGuardDeniesAccess(t *testing.T) {
 	Reset()
 	defer Reset()
 
+	key := Start()
 	guardErr := errors.New("no permission")
-	Register[testDatabase](mockDB{}).
+	Register[testDatabase](key, mockDB{}).
 		Guard(func(_ context.Context) error { return guardErr })
 
 	ctx := context.Background()
@@ -92,8 +99,9 @@ func TestMultipleGuardsEvaluatedInOrder(t *testing.T) {
 	Reset()
 	defer Reset()
 
+	key := Start()
 	var order []int
-	Register[testDatabase](mockDB{}).
+	Register[testDatabase](key, mockDB{}).
 		Guard(func(_ context.Context) error {
 			order = append(order, 1)
 			return nil
@@ -122,8 +130,9 @@ func TestGuardChainStopsOnFirstError(t *testing.T) {
 	Reset()
 	defer Reset()
 
+	key := Start()
 	var called []int
-	Register[testDatabase](mockDB{}).
+	Register[testDatabase](key, mockDB{}).
 		Guard(func(_ context.Context) error {
 			called = append(called, 1)
 			return nil
@@ -149,6 +158,8 @@ func TestMustUsePanicsOnError(t *testing.T) {
 	Reset()
 	defer Reset()
 
+	_ = Start()
+
 	defer func() {
 		if r := recover(); r == nil {
 			t.Error("expected panic, got none")
@@ -162,7 +173,8 @@ func TestUnregister(t *testing.T) {
 	Reset()
 	defer Reset()
 
-	Register[testDatabase](mockDB{})
+	key := Start()
+	Register[testDatabase](key, mockDB{})
 	Unregister[testDatabase]()
 
 	_, err := Use[testDatabase](context.Background())
@@ -175,8 +187,9 @@ func TestMultipleServiceTypes(t *testing.T) {
 	Reset()
 	defer Reset()
 
-	Register[testDatabase](mockDB{name: "db"})
-	Register[testMailer](mockMailer{})
+	key := Start()
+	Register[testDatabase](key, mockDB{name: "db"})
+	Register[testMailer](key, mockMailer{})
 
 	ctx := context.Background()
 
@@ -198,8 +211,9 @@ func TestRegisterOverwrites(t *testing.T) {
 	Reset()
 	defer Reset()
 
-	Register[testDatabase](mockDB{name: "first"})
-	Register[testDatabase](mockDB{name: "second"})
+	key := Start()
+	Register[testDatabase](key, mockDB{name: "first"})
+	Register[testDatabase](key, mockDB{name: "second"})
 
 	db, err := Use[testDatabase](context.Background())
 	if err != nil {
@@ -214,12 +228,16 @@ func TestServices(t *testing.T) {
 	Reset()
 	defer Reset()
 
-	Register[testDatabase](mockDB{name: "db"}).
+	key := Start()
+	Register[testDatabase](key, mockDB{name: "db"}).
 		Guard(func(_ context.Context) error { return nil }).
 		Guard(func(_ context.Context) error { return nil })
-	Register[testMailer](mockMailer{})
+	Register[testMailer](key, mockMailer{})
 
-	svcs := Services()
+	svcs, err := Services(key)
+	if err != nil {
+		t.Fatalf("Services returned error: %v", err)
+	}
 	if len(svcs) != 2 {
 		t.Fatalf("expected 2 services, got %d", len(svcs))
 	}
@@ -240,6 +258,18 @@ func TestServices(t *testing.T) {
 	}
 	if dbInfo.Impl != "github.com/zoobzio/slush.mockDB" {
 		t.Errorf("unexpected impl FQDN: %s", dbInfo.Impl)
+	}
+}
+
+func TestServicesWithInvalidKey(t *testing.T) {
+	Reset()
+	defer Reset()
+
+	_ = Start()
+
+	_, err := Services(Key{})
+	if !errors.Is(err, ErrInvalidKey) {
+		t.Errorf("expected ErrInvalidKey, got %v", err)
 	}
 }
 
@@ -267,7 +297,8 @@ func TestConcurrentGuardAndUse(t *testing.T) {
 	Reset()
 	defer Reset()
 
-	h := Register[testDatabase](mockDB{})
+	key := Start()
+	h := Register[testDatabase](key, mockDB{})
 	ctx := context.Background()
 
 	var wg sync.WaitGroup
@@ -297,5 +328,100 @@ func TestConcurrentGuardAndUse(t *testing.T) {
 	// Verify guards were added.
 	if h.h.guardCount() != 10 {
 		t.Errorf("expected 10 guards, got %d", h.h.guardCount())
+	}
+}
+
+// --- Start/Freeze tests ---
+
+func TestStartPanicsOnSecondCall(t *testing.T) {
+	Reset()
+	defer Reset()
+
+	_ = Start()
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic on second Start call")
+		}
+	}()
+
+	_ = Start()
+}
+
+func TestRegisterPanicsBeforeStart(t *testing.T) {
+	Reset()
+	defer Reset()
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic when Register called before Start")
+		}
+	}()
+
+	Register[testDatabase](Key{}, mockDB{})
+}
+
+func TestRegisterPanicsWithInvalidKey(t *testing.T) {
+	Reset()
+	defer Reset()
+
+	_ = Start()
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic with invalid key")
+		}
+	}()
+
+	Register[testDatabase](Key{}, mockDB{})
+}
+
+func TestRegisterPanicsAfterFreeze(t *testing.T) {
+	Reset()
+	defer Reset()
+
+	key := Start()
+	Register[testDatabase](key, mockDB{})
+	Freeze(key)
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic when Register called after Freeze")
+		}
+	}()
+
+	Register[testMailer](key, mockMailer{})
+}
+
+func TestFreezePanicsWithInvalidKey(t *testing.T) {
+	Reset()
+	defer Reset()
+
+	_ = Start()
+
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic with invalid key")
+		}
+	}()
+
+	Freeze(Key{})
+}
+
+func TestFreezeAllowsUse(t *testing.T) {
+	Reset()
+	defer Reset()
+
+	key := Start()
+	Register[testDatabase](key, mockDB{name: "frozen"})
+	Freeze(key)
+
+	// Use should still work after freeze
+	db, err := Use[testDatabase](context.Background())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if db.Query() != "frozen" {
+		t.Errorf("expected 'frozen', got %q", db.Query())
 	}
 }

@@ -18,6 +18,15 @@ func ResetRegistry(t *testing.T) {
 	t.Cleanup(slush.Reset)
 }
 
+// StartRegistry resets and starts the registry, returning a key for registration.
+// Registers cleanup to reset after test completes.
+func StartRegistry(t *testing.T) slush.Key {
+	t.Helper()
+	slush.Reset()
+	t.Cleanup(slush.Reset)
+	return slush.Start()
+}
+
 // AllowAllGuard returns a guard that always permits access.
 func AllowAllGuard() slush.Guard {
 	return func(_ context.Context) error {
