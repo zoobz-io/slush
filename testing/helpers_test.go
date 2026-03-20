@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/zoobzio/slush"
+	"github.com/zoobz-io/slush"
 )
 
 func TestAllowAllGuard(t *testing.T) {

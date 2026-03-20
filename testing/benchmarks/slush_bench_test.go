@@ -6,7 +6,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/zoobzio/slush"
+	"github.com/zoobz-io/slush"
 )
 
 type benchService interface {

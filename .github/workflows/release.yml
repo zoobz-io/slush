@@ -13,63 +13,62 @@ jobs:
     name: Validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+    - uses: actions/checkout@v4
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.25'
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.25'
 
-      - name: Run tests
-        run: make test
+    - name: Run tests
+      run: make test
 
-      - name: Run linter
-        run: |
-          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.7.2
-          make lint
+    - name: Run linter
+      run: |
+        go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.7.2
+        make lint
 
-      - name: Check go.mod tidy
-        run: |
-          go mod tidy
-          git diff --exit-code go.mod go.sum
+    - name: Verify go.mod is tidy
+      run: |
+        go mod tidy
+        git diff --exit-code go.mod go.sum
 
   release:
     name: Release
     needs: validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.25'
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.25'
 
-      - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@v6
-        with:
-          distribution: goreleaser
-          version: latest
-          args: release --clean
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Run GoReleaser
+      uses: goreleaser/goreleaser-action@v6
+      with:
+        distribution: goreleaser
+        version: latest
+        args: release --clean
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   verify:
     name: Verify
     needs: release
     runs-on: ubuntu-latest
     steps:
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.25'
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.25'
 
-      - name: Wait for proxy
-        run: sleep 60
-
-      - name: Verify module
-        run: |
-          go install github.com/zoobzio/slush@${{ github.ref_name }}
-        continue-on-error: true
+    - name: Verify module
+      run: |
+        sleep 60
+        TAG=${GITHUB_REF#refs/tags/}
+        go install github.com/zoobz-io/slush@$TAG || echo "Module verification pending proxy sync"
+      continue-on-error: true

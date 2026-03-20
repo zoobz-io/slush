@@ -1,13 +1,13 @@
 # slush
 
-[![CI](https://github.com/zoobzio/slush/actions/workflows/ci.yml/badge.svg)](https://github.com/zoobzio/slush/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/zoobzio/slush/branch/main/graph/badge.svg)](https://codecov.io/gh/zoobzio/slush)
-[![Go Report Card](https://goreportcard.com/badge/github.com/zoobzio/slush)](https://goreportcard.com/report/github.com/zoobzio/slush)
-[![CodeQL](https://github.com/zoobzio/slush/actions/workflows/codeql.yml/badge.svg)](https://github.com/zoobzio/slush/actions/workflows/codeql.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/zoobzio/slush.svg)](https://pkg.go.dev/github.com/zoobzio/slush)
+[![CI](https://github.com/zoobz-io/slush/actions/workflows/ci.yml/badge.svg)](https://github.com/zoobz-io/slush/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/zoobz-io/slush/branch/main/graph/badge.svg)](https://codecov.io/gh/zoobz-io/slush)
+[![Go Report Card](https://goreportcard.com/badge/github.com/zoobz-io/slush)](https://goreportcard.com/report/github.com/zoobz-io/slush)
+[![CodeQL](https://github.com/zoobz-io/slush/actions/workflows/codeql.yml/badge.svg)](https://github.com/zoobz-io/slush/actions/workflows/codeql.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/zoobz-io/slush.svg)](https://pkg.go.dev/github.com/zoobz-io/slush)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Go Version](https://img.shields.io/github/go-mod/go-version/zoobzio/slush)](https://github.com/zoobzio/slush)
-[![Release](https://img.shields.io/github/v/release/zoobzio/slush)](https://github.com/zoobzio/slush/releases)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/zoobz-io/slush)](https://github.com/zoobz-io/slush)
+[![Release](https://img.shields.io/github/v/release/zoobz-io/slush)](https://github.com/zoobz-io/slush/releases)
 
 Services behind gates.
 
@@ -32,7 +32,7 @@ Guards are just functions: `func(context.Context) error`. Chain them, compose th
 ## Install
 
 ```bash
-go get github.com/zoobzio/slush
+go get github.com/zoobz-io/slush
 ```
 
 Requires Go 1.24+.
@@ -47,7 +47,7 @@ import (
     "errors"
     "log"
 
-    "github.com/zoobzio/slush"
+    "github.com/zoobz-io/slush"
 )
 
 // Define service contracts as interfaces
@@ -118,7 +118,7 @@ func requireRole(role string) slush.Guard {
 
 ## Cryptographic Guards with sctx
 
-Combine slush with [sctx](https://github.com/zoobzio/sctx) for cryptographically-verified service access:
+Combine slush with [sctx](https://github.com/zoobz-io/sctx) for cryptographically-verified service access:
 
 ```go
 // Bootstrap: create sctx admin with your PKI
@@ -146,11 +146,11 @@ The sctx guard validates:
 
 ## Ecosystem
 
-slush integrates with the zoobzio toolkit:
+slush integrates with the zoobz-io toolkit:
 
-- **[sentinel](https://github.com/zoobzio/sentinel)** — `Services()` returns sentinel metadata for each registered implementation
-- **[capitan](https://github.com/zoobzio/capitan)** — Events emitted on `slush.registered`, `slush.accessed`, `slush.denied`, `slush.not_found`
-- **[sctx](https://github.com/zoobzio/sctx)** — Cryptographic context for guards that verify identity and permissions
+- **[sentinel](https://github.com/zoobz-io/sentinel)** — `Services()` returns sentinel metadata for each registered implementation
+- **[capitan](https://github.com/zoobz-io/capitan)** — Events emitted on `slush.registered`, `slush.accessed`, `slush.denied`, `slush.not_found`
+- **[sctx](https://github.com/zoobz-io/sctx)** — Cryptographic context for guards that verify identity and permissions
 
 ## Contributing
 

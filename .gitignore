@@ -8,23 +8,27 @@
 # Test files
 *.test
 *.out
-coverage.*
+coverage.out
+coverage.html
+coverage.txt
 
-# IDE files
+# Profiling
+*.prof
+*.pprof
+
+# IDE
 .idea/
 .vscode/
 *.swp
 *.swo
-*~
 
-# OS files
+# OS
 .DS_Store
 Thumbs.db
 
-# Build artifacts
+# Build
 dist/
 vendor/
 
-# Debug files
-*.prof
-__debug_bin*
+# Claude
+.claude/
