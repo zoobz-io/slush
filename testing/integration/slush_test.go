@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zoobzio/capitan"
-	"github.com/zoobzio/slush"
+	"github.com/zoobz-io/capitan"
+	"github.com/zoobz-io/slush"
 )
 
 type testService interface {

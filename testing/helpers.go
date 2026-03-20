@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/zoobzio/slush"
+	"github.com/zoobz-io/slush"
 )
 
 // ResetRegistry clears all registered services and guards.

@@ -256,7 +256,7 @@ func TestServices(t *testing.T) {
 	if dbInfo.GuardCount != 2 {
 		t.Errorf("expected 2 guards, got %d", dbInfo.GuardCount)
 	}
-	if dbInfo.Impl != "github.com/zoobzio/slush.mockDB" {
+	if dbInfo.Impl != "github.com/zoobz-io/slush.mockDB" {
 		t.Errorf("unexpected impl FQDN: %s", dbInfo.Impl)
 	}
 }
@@ -279,8 +279,8 @@ func TestFqdnFromType(t *testing.T) {
 		input    any
 		expected string
 	}{
-		{"struct", mockDB{}, "github.com/zoobzio/slush.mockDB"},
-		{"pointer", &mockDB{}, "github.com/zoobzio/slush.mockDB"},
+		{"struct", mockDB{}, "github.com/zoobz-io/slush.mockDB"},
+		{"pointer", &mockDB{}, "github.com/zoobz-io/slush.mockDB"},
 	}
 
 	for _, tt := range tests {
